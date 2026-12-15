@@ -1,23 +1,14 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useParams, Link, useOutletContext } from 'react-router-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
-import { seniors, doctors as seedDoctors, patients as seedPatients } from '../data/mock'
 import { Avatar, Badge, Page } from '../components/common/ui'
+import { useCareStore } from '../store/useCareStore'
 
 export default function SeniorProfile() {
   const { id } = useParams()
-  const { role } = useOutletContext()
+  const { role, authUser } = useOutletContext()
+  const { seniors, doctors, patients, assignDoctorToSenior, assignPatientToSenior } = useCareStore()
   const senior = seniors.find(s => s.id === id)
-
-  const [docs, setDocs] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('cl_doctors')) || seedDoctors } catch { return seedDoctors }
-  })
-  const [pats, setPats] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('cl_patients')) || seedPatients } catch { return seedPatients }
-  })
-
-  useEffect(() => { localStorage.setItem('cl_doctors', JSON.stringify(docs)) }, [docs])
-  useEffect(() => { localStorage.setItem('cl_patients', JSON.stringify(pats)) }, [pats])
 
   const [selDoc, setSelDoc] = useState('')
   const [selPat, setSelPat] = useState('')
@@ -30,21 +21,21 @@ export default function SeniorProfile() {
     return <div className="card p-10 text-center text-mute">Senior not found.</div>
   }
 
-  const assignedDocs = docs.filter(d => d.senior === senior.name)
-  const unassignedDocs = docs.filter(d => d.senior !== senior.name)
+  const assignedDocs = doctors.filter(d => d.senior === senior.name)
+  const unassignedDocs = doctors.filter(d => d.senior !== senior.name)
 
-  const assignedPats = pats.filter(p => p.senior === senior.name)
-  const unassignedPats = pats.filter(p => p.senior !== senior.name)
+  const assignedPats = patients.filter(p => p.senior === senior.name)
+  const unassignedPats = patients.filter(p => p.senior !== senior.name)
 
-  const assignDoc = () => {
+  const handleAssignDoc = () => {
     if (!selDoc) return
-    setDocs(docs.map(d => d.id === selDoc ? { ...d, senior: senior.name } : d))
+    assignDoctorToSenior(selDoc, senior.name, authUser)
     setSelDoc('')
   }
 
-  const assignPat = () => {
+  const handleAssignPat = () => {
     if (!selPat) return
-    setPats(pats.map(p => p.id === selPat ? { ...p, senior: senior.name } : p))
+    assignPatientToSenior(selPat, senior.name, authUser)
     setSelPat('')
   }
 
@@ -58,14 +49,13 @@ export default function SeniorProfile() {
         <Avatar name={senior.name} size={56} />
         <div>
           <div className="font-bold text-lg">{senior.name}</div>
-          <div className="text-xs text-mute">{senior.id} · {senior.specialty}</div>
+          <div className="text-xs text-mute">{senior.id} · {senior.specialty} {senior.email ? `· ${senior.email}` : ''}</div>
         </div>
         <div className="ml-auto"><Badge s={senior.status} /></div>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-5">
-        {/* Operational Doctors under this Senior */}
-        <div className="card p-5">
+        <div className="card p-4 sm:p-5 min-w-0">
           <div className="flex items-center justify-between mb-4">
             <div>
               <div className="font-semibold text-sm">Operational Doctors ({assignedDocs.length})</div>
@@ -73,11 +63,11 @@ export default function SeniorProfile() {
             </div>
           </div>
 
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-col sm:flex-row gap-2 mb-4">
             <select
               value={selDoc}
               onChange={e => setSelDoc(e.target.value)}
-              className="border border-line rounded-xl px-3 py-2 text-sm flex-1 outline-none"
+              className="border border-line rounded-xl px-3 py-2 text-sm w-full sm:flex-1 min-w-0 outline-none"
             >
               <option value="">Select operational doctor to assign…</option>
               {unassignedDocs.map(d => (
@@ -85,9 +75,9 @@ export default function SeniorProfile() {
               ))}
             </select>
             <button
-              onClick={assignDoc}
+              onClick={handleAssignDoc}
               disabled={!selDoc}
-              className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center gap-1.5 disabled:opacity-40"
+              className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40"
             >
               <Plus size={15} />Assign
             </button>
@@ -95,14 +85,14 @@ export default function SeniorProfile() {
 
           <div className="divide-y divide-line">
             {assignedDocs.map(d => (
-              <div key={d.id} className="py-3 flex items-center gap-3">
+              <Link key={d.id} to={`/${role}/doctors/${d.id}`} className="py-3 flex items-center gap-3 hover:bg-bg/50 rounded-xl px-2 -mx-2">
                 <Avatar name={d.name} />
                 <div className="flex-1">
                   <div className="text-sm font-medium">{d.name}</div>
                   <div className="text-xs text-mute">{d.id} · {d.specialty}</div>
                 </div>
                 <Badge s={d.status === 'Available' ? 'Active' : 'Under Observation'} />
-              </div>
+              </Link>
             ))}
             {!assignedDocs.length && (
               <div className="py-6 text-center text-xs text-mute">No operational doctors assigned yet.</div>
@@ -110,7 +100,6 @@ export default function SeniorProfile() {
           </div>
         </div>
 
-        {/* Patients under this Senior */}
         <div className="card p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
@@ -119,11 +108,11 @@ export default function SeniorProfile() {
             </div>
           </div>
 
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-col sm:flex-row gap-2 mb-4">
             <select
               value={selPat}
               onChange={e => setSelPat(e.target.value)}
-              className="border border-line rounded-xl px-3 py-2 text-sm flex-1 outline-none"
+              className="border border-line rounded-xl px-3 py-2 text-sm w-full sm:flex-1 min-w-0 outline-none"
             >
               <option value="">Select patient to assign…</option>
               {unassignedPats.map(p => (
@@ -131,9 +120,9 @@ export default function SeniorProfile() {
               ))}
             </select>
             <button
-              onClick={assignPat}
+              onClick={handleAssignPat}
               disabled={!selPat}
-              className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center gap-1.5 disabled:opacity-40"
+              className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40"
             >
               <Plus size={15} />Assign
             </button>

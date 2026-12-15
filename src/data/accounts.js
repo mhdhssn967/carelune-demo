@@ -1,0 +1,45 @@
+export const DEFAULT_PASS = 'Carelune@2026'
+
+export const OFFICIAL_ACCOUNTS = [
+  {
+    email: 'sarah.wilson@carelune.com',
+    password: DEFAULT_PASS,
+    name: 'Dr. Sarah Wilson',
+    role: 'admin',
+    roleLabel: 'Super Admin',
+    staffId: 'SN-101',
+    specialty: 'Geriatric Medicine',
+    status: 'Active',
+  },
+  {
+    email: 'michael.thomas@carelune.com',
+    password: DEFAULT_PASS,
+    name: 'Dr. Michael Thomas',
+    role: 'senior',
+    roleLabel: 'Senior Medical Professional',
+    staffId: 'SN-102',
+    specialty: 'Internal Medicine',
+    status: 'Active',
+  },
+  {
+    email: 'rahul.menon@carelune.com',
+    password: DEFAULT_PASS,
+    name: 'Dr. Rahul Menon',
+    role: 'doctor',
+    roleLabel: 'Operational Doctor',
+    staffId: 'DR-201',
+    senior: 'Dr. Sarah Wilson',
+    specialty: 'Post-Surgical Care',
+    status: 'Available',
+    defaultPin: '1234',
+  },
+  {
+    email: 'john.mathew@carelune.com',
+    password: DEFAULT_PASS,
+    name: 'John Mathew',
+    role: 'patient',
+    roleLabel: 'Patient',
+    patientId: 'CL-1001',
+    status: 'Active',
+  },
+]

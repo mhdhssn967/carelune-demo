@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, UserCog, Stethoscope, ClipboardList } from 'lucide-react'
+import { LayoutDashboard, Users, UserCog, Stethoscope, ClipboardList, ShieldCheck } from 'lucide-react'
 
 export const ROLES = {
   admin: {
@@ -10,6 +10,7 @@ export const ROLES = {
       ['doctors', 'Operational Doctors', Stethoscope],
       ['patients', 'Patients', Users],
       ['care-plans', 'Care Plans', ClipboardList],
+      ['audit-logs', 'Onboarding & Audit', ShieldCheck],
     ],
   },
   senior: {

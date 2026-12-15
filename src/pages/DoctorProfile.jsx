@@ -1,26 +1,18 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useParams, Link, useOutletContext } from 'react-router-dom'
 import { ArrowLeft, Plus } from 'lucide-react'
-import { doctors as seedDoctors, patients as seedPatients } from '../data/mock'
 import { ROLES } from '../data/nav'
 import { Avatar, Badge, Page } from '../components/common/ui'
+import { useCareStore } from '../store/useCareStore'
 
 export default function DoctorProfile() {
   const { id } = useParams()
-  const { role } = useOutletContext()
-  const currentUser = ROLES[role]?.user
-
-  const [docs] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('cl_doctors')) || seedDoctors } catch { return seedDoctors }
-  })
-  const [pats, setPats] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('cl_patients')) || seedPatients } catch { return seedPatients }
-  })
-
-  useEffect(() => { localStorage.setItem('cl_patients', JSON.stringify(pats)) }, [pats])
+  const { role, authUser } = useOutletContext()
+  const currentUser = authUser?.name || ROLES[role]?.user
+  const { doctors, patients, assignPatientToDoctor } = useCareStore()
 
   const [selPat, setSelPat] = useState('')
-  const doctor = docs.find(d => d.id === id)
+  const doctor = doctors.find(d => d.id === id)
 
   if (role !== 'admin' && role !== 'senior') {
     return <Page title="Access Restricted" sub="You do not have access to this doctor profile." />
@@ -34,14 +26,14 @@ export default function DoctorProfile() {
     return <Page title="Access Restricted" sub="This doctor is not assigned under you." />
   }
 
-  const assignedPats = pats.filter(p => p.doctor === doctor.name)
-  const assignablePats = pats.filter(p =>
-    p.doctor !== doctor.name && (role === 'admin' || p.senior === currentUser)
+  const assignedPats = patients.filter(p => p.doctor === doctor.name)
+  const assignablePats = patients.filter(
+    p => p.doctor !== doctor.name && (role === 'admin' || p.senior === currentUser)
   )
 
-  const assignPat = () => {
+  const handleAssignPat = () => {
     if (!selPat) return
-    setPats(pats.map(p => p.id === selPat ? { ...p, doctor: doctor.name } : p))
+    assignPatientToDoctor(selPat, doctor.name, authUser)
     setSelPat('')
   }
 
@@ -60,7 +52,7 @@ export default function DoctorProfile() {
         <div className="ml-auto"><Badge s={doctor.status === 'Available' ? 'Active' : 'Under Observation'} /></div>
       </div>
 
-      <div className="card p-5">
+      <div className="card p-4 sm:p-5 min-w-0">
         <div className="flex items-center justify-between mb-4">
           <div>
             <div className="font-semibold text-sm">Assigned Patients ({assignedPats.length})</div>
@@ -68,11 +60,11 @@ export default function DoctorProfile() {
           </div>
         </div>
 
-        <div className="flex gap-2 mb-4 max-w-xl">
+        <div className="flex flex-col sm:flex-row gap-2 mb-4 max-w-xl">
           <select
             value={selPat}
             onChange={e => setSelPat(e.target.value)}
-            className="border border-line rounded-xl px-3 py-2 text-sm flex-1 outline-none"
+            className="border border-line rounded-xl px-3 py-2 text-sm w-full sm:flex-1 min-w-0 outline-none"
           >
             <option value="">Select patient to assign…</option>
             {assignablePats.map(p => (
@@ -80,9 +72,9 @@ export default function DoctorProfile() {
             ))}
           </select>
           <button
-            onClick={assignPat}
+            onClick={handleAssignPat}
             disabled={!selPat}
-            className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center gap-1.5 disabled:opacity-40"
+            className="bg-navy text-white rounded-xl px-4 py-2 text-sm flex items-center justify-center gap-1.5 shrink-0 disabled:opacity-40"
           >
             <Plus size={15} />Assign
           </button>
