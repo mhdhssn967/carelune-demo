@@ -140,6 +140,7 @@ export const useCareStore = create(
       doctors: enrichSeedDoctors,
       patients: enrichSeedPatients,
       carePlans: seedCarePlans,
+      assessments: [],
       doctorPinHashes: {}, // { [doctorId_or_name]: sha256Hex }
       staffPinSession: null, // { patientId, doctorName, expiresAt, token }
       auditLogs: [
@@ -205,6 +206,7 @@ export const useCareStore = create(
         watchCollection('doctors', 'doctors', get().doctors)
         watchCollection('patients', 'patients', get().patients)
         watchCollection('carePlans', 'carePlans', get().carePlans)
+        watchCollection('assessments', 'assessments', [])
 
         try {
           const qLogs = query(collection(db, 'auditLogs'), orderBy('timestamp', 'desc'), limit(50))
@@ -382,6 +384,31 @@ export const useCareStore = create(
         return updatedPlan
       },
 
+      saveAssessment: ({ patientId, patientName, formId, formTitle, values }, actor) => {
+        const entry = {
+          id: `ASM-${patientId}-${formId}`,
+          patientId,
+          patientName,
+          formId,
+          formTitle,
+          values,
+          updatedBy: actor?.name || 'Clinician',
+          updatedAt: new Date().toISOString(),
+        }
+        set(s => ({
+          assessments: [entry, ...s.assessments.filter(a => a.id !== entry.id)],
+        }))
+        fsWrite('assessments', entry.id, entry)
+        get().logAudit({
+          action: 'SAVE_CLINICAL_ASSESSMENT',
+          actor: actor?.name || 'Clinician',
+          role: actor?.role || 'doctor',
+          target: `${formTitle} (${patientName})`,
+          details: `Saved/updated ${formTitle} for ${patientName} (${patientId})`,
+        })
+        return entry
+      },
+
       // --- Phase 4: Hashed PIN Verification & User Onboarding ---
       setDoctorPin: async (doctorIdOrName, rawPin, actor) => {
         const h = await hashPin(rawPin)
@@ -554,6 +581,7 @@ export const useCareStore = create(
         doctors: s.doctors,
         patients: s.patients,
         carePlans: s.carePlans,
+        assessments: s.assessments,
         doctorPinHashes: s.doctorPinHashes,
         auditLogs: s.auditLogs,
       }),

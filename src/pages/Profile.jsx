@@ -6,10 +6,11 @@ import { Avatar, Badge, Page } from '../components/common/ui'
 import { ROLES } from '../data/nav'
 import { useCareStore } from '../store/useCareStore'
 import { uploadPatientDocument } from '../lib/storageUpload'
+import AssessmentPanel from '../components/assessments/AssessmentPanel'
 
 const d = ['Dec 1', 'Dec 2', 'Dec 3', 'Dec 4', 'Dec 5', 'Dec 6', 'Dec 7']
 const vit = d.map((x, i) => ({ x, sys: 138 - i * 2 + (i % 2) * 3, glu: 128 - i * 3 + (i % 3) * 4, spo2: 94 + (i % 3) }))
-const TABS = ['Overview', 'Doctor Tasks', 'Care Plan', 'Vitals', 'Visits', 'Documents']
+const TABS = ['Overview', 'Doctor Tasks', 'Assessments', 'Care Plan', 'Vitals', 'Visits', 'Documents']
 
 export default function Profile() {
   const { id } = useParams()
@@ -269,6 +270,10 @@ export default function Profile() {
             </div>
           )}
         </div>
+      )}
+
+      {t === 'Assessments' && (
+        <AssessmentPanel patient={p} role={role} authUser={authUser} />
       )}
 
       {t === 'Care Plan' && (
